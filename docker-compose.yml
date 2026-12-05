@@ -1,0 +1,69 @@
+services:
+  file-storing-service:
+    build:
+      context: .
+      dockerfile: src/VyshBuild.FileStoringService/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - Storage__RootPath=/app/data/storing
+    volumes:
+      - storing_data:/app/data/storing
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - vyshbuild-net
+
+  file-analysis-service:
+    build:
+      context: .
+      dockerfile: src/VyshBuild.FileAnalysisService/Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - Storage__RootPath=/app/data/analysis
+      - Services__FileStoringUrl=http://file-storing-service:8081
+    volumes:
+      - analysis_data:/app/data/analysis
+    depends_on:
+      file-storing-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - vyshbuild-net
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: src/VyshBuild.ApiGateway/Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - Services__FileStoringUrl=http://file-storing-service:8081
+      - Services__FileAnalysisUrl=http://file-analysis-service:8082
+    depends_on:
+      file-storing-service:
+        condition: service_healthy
+      file-analysis-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - vyshbuild-net
+
+volumes:
+  storing_data:
+  analysis_data:
+
+networks:
+  vyshbuild-net:
+    driver: bridge

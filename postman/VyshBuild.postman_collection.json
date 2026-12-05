@@ -1,0 +1,287 @@
+{
+  "info": {
+    "name": "ВышBuild — API Gateway (ДЗ-3 КПО)",
+    "_postman_id": "a7b8c9d0-1234-4567-89ab-cdef01234567",
+    "description": "Коллекция запросов для проверки учебного CI-сервиса «ВышBuild»: сдача работ, аналитика преподавателя, визуализация карточки билда, скачивание артефактов и проверка отказоустойчивости.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "lastSubmissionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lastArtifactId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "assignmentId",
+      "value": "HW-3",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check (Gateway + оба сервиса)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": "Проверяет состояние API Gateway, FileStoringService и FileAnalysisService."
+      }
+    },
+    {
+      "name": "2. Сдать хороший проект (ZIP -> Green)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "    const data = pm.response.json();",
+              "    pm.collectionVariables.set('lastSubmissionId', data.submissionId);",
+              "    pm.collectionVariables.set('lastArtifactId', data.artifact.artifactId);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "studentId",
+              "value": "ST-1",
+              "type": "text"
+            },
+            {
+              "key": "studentName",
+              "value": "Иванов Алексей",
+              "type": "text"
+            },
+            {
+              "key": "assignmentId",
+              "value": "{{assignmentId}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": ""
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/submissions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "submissions"
+          ]
+        },
+        "description": "Прикрепите любой корректный .zip-архив проекта (с .csproj/.sln и кодом). Сохраняет ID сдачи и артефакта в переменные коллекции."
+      }
+    },
+    {
+      "name": "3. Сдать архив из одного README (ZIP -> Red)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "    const data = pm.response.json();",
+              "    pm.collectionVariables.set('lastSubmissionId', data.submissionId);",
+              "    pm.collectionVariables.set('lastArtifactId', data.artifact.artifactId);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "studentId",
+              "value": "ST-2",
+              "type": "text"
+            },
+            {
+              "key": "studentName",
+              "value": "Смирнова Дарья",
+              "type": "text"
+            },
+            {
+              "key": "assignmentId",
+              "value": "{{assignmentId}}",
+              "type": "text"
+            },
+            {
+              "key": "file",
+              "type": "file",
+              "src": ""
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/submissions",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "submissions"
+          ]
+        },
+        "description": "Прикрепите .zip-архив, в котором лежит только README.md без исходного кода. Анализатор вернёт Red (isSuccess: false)."
+      }
+    },
+    {
+      "name": "4. Получить JSON-отчёт по сдаче",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/submissions/{{lastSubmissionId}}/report",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "submissions",
+            "{{lastSubmissionId}}",
+            "report"
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Визуальная HTML-карточка билда",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/submissions/{{lastSubmissionId}}/card",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "submissions",
+            "{{lastSubmissionId}}",
+            "card"
+          ]
+        },
+        "description": "Возвращает HTML-страницу с карточкой билда (зелёный/жёлтый/красный баннер, шаги проверки и Build Log)."
+      }
+    },
+    {
+      "name": "6. Аналитика преподавателя по заданию (JSON)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/assignments/{{assignmentId}}/reports?latestOnly=false",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assignments",
+            "{{assignmentId}}",
+            "reports"
+          ],
+          "query": [
+            {
+              "key": "latestOnly",
+              "value": "false"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "7. Дашборд преподавателя по заданию (HTML)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/assignments/{{assignmentId}}/dashboard?latestOnly=false",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "assignments",
+            "{{assignmentId}}",
+            "dashboard"
+          ],
+          "query": [
+            {
+              "key": "latestOnly",
+              "value": "false"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "8. Скачать исходный файл артефакта",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/artifacts/{{lastArtifactId}}/download",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "artifacts",
+            "{{lastArtifactId}}",
+            "download"
+          ]
+        }
+      }
+    },
+    {
+      "name": "9. Получить метаданные артефакта",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/artifacts/{{lastArtifactId}}"
+      }
+    },
+    {
+      "name": "10. Найти отчёт по ID артефакта",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/artifacts/{{lastArtifactId}}/report"
+      }
+    }
+  ]
+}
